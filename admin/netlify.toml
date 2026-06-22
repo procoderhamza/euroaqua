@@ -1,0 +1,23 @@
+[build]
+  publish = "build/web"
+  # Installs Flutter SDK on Netlify, then builds the admin web app pointing to the Render backend.
+  # IMPORTANT: Replace the BACKEND_URL below with your actual Render backend URL.
+  command = "curl -sL https://raw.githubusercontent.com/nikki93/flutter-netlify/master/install.sh | bash && flutter build web --release --dart-define=BACKEND_URL=https://euroaqua-backend.onrender.com"
+
+[build.environment]
+  # Lock Flutter version for reproducible builds
+  FLUTTER_VERSION = "3.44.2"
+
+# SPA routing — all paths serve index.html so the Flutter app handles them
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+# Security headers
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"

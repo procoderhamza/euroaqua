@@ -1,0 +1,10 @@
+{
+  "buildCommand": "npm install && npx prisma generate",
+  "startCommand": "bash start.sh",
+  "envVars": {
+    "NODE_ENV": "production",
+    "PORT": "10000"
+  },
+  "healthcheckPath": "/health",
+  "healthcheckGracePeriod": "60s"
+}

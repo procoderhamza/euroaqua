@@ -1,0 +1,13 @@
+name: euroaqua_shared
+description: Shared models, API client, and theme for EuroAqua mobile and admin.
+version: 1.0.0
+publish_to: 'none'
+
+environment:
+  sdk: ^3.12.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.3.0
+  shared_preferences: ^2.5.0

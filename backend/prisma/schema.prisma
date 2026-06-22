@@ -1,0 +1,158 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+// ── Customer users ──────────────────────────────────────────────
+model User {
+  id           String    @id @default(uuid())
+  phone        String    @unique
+  name         String?
+  points       Int       @default(0)
+  totalScans   Int       @default(0)
+  monthlyEarned Int      @default(0)
+  blocked      Boolean   @default(false)
+  createdAt    DateTime  @default(now())
+
+  scans       Scan[]
+  redemptions Redemption[]
+  notifications Notification[]
+  deviceTokens DeviceToken[]
+
+  @@map("users")
+}
+
+// ── Admin accounts ─────────────────────────────────────────────
+model Admin {
+  id         String   @id @default(uuid())
+  email      String   @unique
+  passwordHash String
+  name       String
+  createdAt  DateTime @default(now())
+
+  @@map("admins")
+}
+
+// ── Products (water filters etc.) ──────────────────────────────
+model Product {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  pointsValue Int
+  category    String
+  modelCode   String   @unique
+  createdAt   DateTime @default(now())
+
+  qrCodes QrCode[]
+
+  @@map("products")
+}
+
+// ── Unique QR codes (single-use, printed on real products) ──────
+model QrCode {
+  id           String   @id @default(uuid())
+  token        String   @unique                // the value encoded in the QR
+  label        String?                          // human-readable label (e.g. "RO-Solution Grand Star")
+  productId    String?                          // optional — linked to product
+  pointsValue  Int      @default(0)             // standalone points value (used when productId is null)
+  status       String   @default("active")     // active | scanned
+  scannedByUserId String?
+  scannedAt    DateTime?
+  createdAt    DateTime @default(now())
+
+  product  Product? @relation(fields: [productId], references: [id])
+  scan     Scan?
+
+  @@map("qr_codes")
+}
+
+// ── Scan history ────────────────────────────────────────────────
+model Scan {
+  id         String   @id @default(uuid())
+  userId     String
+  qrCodeId   String   @unique                 // one scan per QR code
+  productId  String?                          // optional for standalone QR scans
+  points     Int
+  createdAt  DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id])
+  qrCode QrCode @relation(fields: [qrCodeId], references: [id])
+
+  @@map("scans")
+}
+
+// ── Rewards catalog (spare parts available for redemption) ────────
+model Reward {
+  id          String   @id @default(uuid())
+  icon        String                         // emoji or icon name
+  name        String
+  description String?
+  pointsCost  Int
+  category    String                         // Filters, Accessories, Services, Merchandise
+  popular     Boolean   @default(false)
+  active      Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+
+  redemptions Redemption[]
+
+  @@map("rewards")
+}
+
+// ── Redemption history ────────────────────────────────────────
+model Redemption {
+  id         String   @id @default(uuid())
+  userId     String
+  rewardId   String
+  pointsCost Int
+  status     String   @default("pending")       // pending | approved | ready | picked_up | rejected
+  code       String?                           // optional redeem code given to customer
+  notes      String?                           // admin notes / message to user
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user   User   @relation(fields: [userId], references: [id])
+  reward Reward @relation(fields: [rewardId], references: [id])
+
+  @@map("redemptions")
+}
+
+// ── Notifications (admin → customer) ───────────────────────────
+model Notification {
+  id        String    @id @default(uuid())
+  userId    String?                             // null = broadcast to all
+  title     String
+  body      String
+  createdAt DateTime  @default(now())
+  readAt    DateTime?
+
+  user User? @relation(fields: [userId], references: [id])
+
+  @@map("notifications")
+}
+
+// ── FCM device tokens (for future push) ─────────────────────────
+model DeviceToken {
+  id        String   @id @default(uuid())
+  userId    String
+  token     String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("device_tokens")
+}
+
+// ── OTP codes for phone login ─────────────────────────────────
+model OtpCode {
+  id        String   @id @default(uuid())
+  phone     String
+  code      String                           // 6-digit
+  expiresAt DateTime
+  consumed Boolean  @default(false)
+
+  @@map("otp_codes")
+}
